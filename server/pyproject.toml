@@ -1,0 +1,24 @@
+[project]
+name = "md-studio"
+version = "0.1.0"
+description = "Drizzy's extended Marvelous Designer MCP server, built on ysk424/marvelous-designer-mcp"
+requires-python = ">=3.10"
+dependencies = [
+    # The original server, pinned to a release. All of its tools are included as-is.
+    # The original only says mcp>=1.0; mcp 2.x renamed FastMCP and breaks it, so pin 1.x.
+    "mcp>=1.0,<2",
+    "marvelous-designer-mcp @ git+https://github.com/ysk424/marvelous-designer-mcp@v0.2.0",
+]
+
+[project.scripts]
+md-studio = "md_studio.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/md_studio"]

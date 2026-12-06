@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "marvelous-designer": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "C:\\Users\\YOUR_NAME\\marvelous-designer-mcp",
+        "python",
+        "-m",
+        "marvelous_designer_mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.vscode/
+.idea/
+# Local working files: keep big MD projects and exports out of git
+*.zprj
+*.zpac
+*.abc
+exports/
+renders/
