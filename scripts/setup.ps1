@@ -107,17 +107,26 @@ if ($Extended) {
 
 # --- 5. Claude Desktop config ------------------------------------------------
 Step "Adding Marvelous Designer to Claude Desktop"
-# Standard installer uses %APPDATA%\Claude; the Microsoft Store / MSIX build
-# keeps it under its package folder. Use whichever exists.
-$candidates = @(Join-Path $env:APPDATA "Claude")
+# Claude Desktop can rewrite this file while it runs (it keeps its own settings
+# there), which would undo our change. So ask for it to be closed first.
+$claudeProcs = @(Get-Process -Name "claude" -ErrorAction SilentlyContinue)
+if ($claudeProcs.Count -gt 0) {
+    Write-Host "Claude Desktop is running. It can overwrite the config when it closes." -ForegroundColor Yellow
+    Write-Host "Quit it fully (system tray icon > Quit), then press Enter to continue." -ForegroundColor Yellow
+    [void](Read-Host)
+}
+
+# The standard installer uses %APPDATA%\Claude; the Microsoft Store / MSIX build
+# may keep its files under its package folder instead. Write to both, so it
+# doesn't matter which one this install reads.
+$configDirs = @(Join-Path $env:APPDATA "Claude")
 $pkgRoot = Join-Path $env:LOCALAPPDATA "Packages"
 if (Test-Path $pkgRoot) {
     Get-ChildItem $pkgRoot -Directory -Filter "Claude_*" -ErrorAction SilentlyContinue | ForEach-Object {
-        $candidates += (Join-Path $_.FullName "LocalCache\Roaming\Claude")
+        $configDirs += (Join-Path $_.FullName "LocalCache\Roaming\Claude")
     }
 }
-$configDirs = @($candidates | Where-Object { Test-Path $_ })
-if ($configDirs.Count -eq 0) { $configDirs = @($candidates[0]); New-Item -ItemType Directory -Force $configDirs[0] | Out-Null }
+foreach ($d in $configDirs) { New-Item -ItemType Directory -Force $d | Out-Null }
 
 if ($Extended) {
     $entry = [pscustomobject]@{
@@ -152,6 +161,8 @@ foreach ($dir in $configDirs) {
     $json = $config | ConvertTo-Json -Depth 20
     # Write UTF-8 without BOM so Claude Desktop can parse it.
     [System.IO.File]::WriteAllText($configPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+    $check = (Get-Content $configPath -Raw -Encoding UTF8 | ConvertFrom-Json).mcpServers."marvelous-designer"
+    if (-not $check) { Fail "Wrote $configPath but could not read the entry back." }
     Write-Host "Updated $configPath"
 }
 
@@ -199,7 +210,9 @@ if ($Codex) {
 
 # --- Done --------------------------------------------------------------------
 Write-Host "`nSetup complete. Next:" -ForegroundColor Green
-Write-Host "  1. Fully quit Claude Desktop (system tray > Quit) and reopen it."
+Write-Host "  1. Open Claude Desktop (if it was open, fully quit it from the system tray first)."
+Write-Host "     Check Settings > Developer: 'marvelous-designer' should be listed as running."
+Write-Host "     If it isn't, run .\scripts\doctor.ps1 and share its output."
 if ($Codex) { Write-Host "     For Codex: start a new Codex session (run 'codex mcp list' to check it's there)." }
 Write-Host "  2. Open Marvelous Designer and click  Plugins > Plug-in > md_start_listener."
 Write-Host "     MD's window will freeze. That is normal: it means it is waiting for Claude."

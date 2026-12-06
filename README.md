@@ -64,13 +64,23 @@ see [`config/claude_desktop_config.example.json`](config/claude_desktop_config.e
 3. Ask for what you want: *"open C:\…\shirt.zprj and list the patterns"*, *"put fabric 1 on all the sleeves"*, *"simulate and save a copy"*.
 4. When you're done, say *"shut down the listener"*.
 
-If Claude can't connect, look at `%USERPROFILE%\md_mcp_listener.log`.
+## If it doesn't work
+
+- **The tools don't show up in Claude Desktop.** Quit Claude Desktop fully (system tray icon > Quit), run `setup.ps1` again, then reopen it.
+  Claude Desktop can overwrite its config file while it's open, which undoes the setup.
+  If they still don't show up, run this and share the output:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\doctor.ps1
+  ```
+  It changes nothing. It checks the config files, whether the server starts, whether MD's listener is on, and the Codex entry.
+- **Claude can't reach MD.** Make sure the listener is running in MD, and look at `%USERPROFILE%\md_mcp_listener.log`.
 
 ## What's in here
 
 | Path | What it is |
 |---|---|
 | `scripts/setup.ps1` | One-shot Windows setup and switching between the two servers |
+| `scripts/doctor.ps1` | Read-only checks for when the tools don't show up |
 | `server/` | My extended MCP server (`md_studio`). It adds `list_md_scripts` and `run_md_script` on top of the 11 original tools. New tools go at the bottom of `server/src/md_studio/server.py`. |
 | `md_scripts/` | Reusable Python scripts that run inside MD. The extended server can run them by name. With the original server, paste them into `execute_python`. |
 | `config/` | Example Claude Desktop config |
