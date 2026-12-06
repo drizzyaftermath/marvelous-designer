@@ -18,9 +18,9 @@ Claude Desktop ──▶ MCP server ──TCP 127.0.0.1:7421──▶ listener i
                    server/ here)
 ```
 
-Everything runs on this Windows PC. The listener is a plug-in that runs inside
-Marvelous Designer. **While it runs, MD's window freezes.** That's normal: it
-means MD is waiting for Claude. Ask Claude to "shut down the listener" to get the window back.
+Everything runs on this Windows PC. The responsive listener keeps the Marvelous
+Designer window usable between MCP requests. The original listener freezes the
+window until you call `shutdown_listener`.
 
 ## Setup (once)
 
@@ -58,6 +58,20 @@ Only one app can talk to Marvelous Designer at a time, so don't send it commands
 see [`config/claude_desktop_config.example.json`](config/claude_desktop_config.example.json).
 
 ## Every session
+
+On Windows, you can register the responsive listener from this checkout:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\register-responsive-listener.ps1
+```
+
+Refresh the plug-in list in Marvelous Designer's Plug-in Manager and choose
+**Plugins ▸ Plug-in ▸ md_start_responsive_listener**. It works with either MCP
+server. The listener checks for requests through the Windows UI message loop,
+so waiting for requests leaves the interface available. Individual commands
+such as long simulations still run on the UI thread.
+
+For the original listener:
 
 1. Open Marvelous Designer and click **Plugins ▸ Plug-in ▸ md_start_listener**. MD freezes, which means it's ready.
 2. In Claude Desktop, say *"ping Marvelous Designer"* to check the connection.
@@ -102,7 +116,7 @@ The extended server adds:
 - **Pop-up dialogs hang it.** If an MD action opens a dialog (for example "save changes?"), the listener gets stuck. Close MD to recover.
 - **Big files are slow.** Exports and simulations of large projects can take a while. To give them longer, set the `MD_MCP_TIMEOUT` environment variable in seconds (the default is 120).
 - **The connection only works on this PC.** The listener only accepts connections from this computer.
-- **Keep the plug-in.** The extended server still uses the original server's listener plug-in, so setup always installs the original too.
+- **Listener compatibility.** Both MCP servers work with either listener. The responsive plug-in uses the request handlers from the original clone in `%USERPROFILE%\marvelous-designer-mcp`.
 - **Python 3.13 is used.** Setup tells uv to use Python 3.13, because `pywin32` (needed on Windows) has no build for 3.15 yet. uv downloads 3.13 automatically if it isn't installed. Use `-PythonVersion 3.14` to change it.
 - **mcp 2.x breaks it.** The original server only asks for `mcp>=1.0`, and mcp 2.x breaks it. `server/` pins `mcp<2`. The original repo's own `uv.lock` already pins 1.x, so `uv sync` there is fine.
 
