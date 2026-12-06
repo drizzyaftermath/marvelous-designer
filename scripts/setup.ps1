@@ -15,18 +15,25 @@
   run this repo's own server (server/) instead: it has every original tool
   plus our additions. Run again without -Extended to switch back.
 
+  Pass -Codex to also register the same server with OpenAI Codex
+  (~/.codex/config.toml, shared by the Codex CLI, IDE extension and app).
+  Works together with -Extended.
+
   Safe to run again: each step skips or updates what is already there.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Extended
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Extended -Codex
 #>
 param(
     [string]$ServerDir = (Join-Path $env:USERPROFILE "marvelous-designer-mcp"),
     [string]$ServerRepo = "https://github.com/ysk424/marvelous-designer-mcp.git",
     [switch]$SkipUpdate,
     [switch]$Extended,
+    [switch]$Codex,
     # pywin32 (pulled in by the mcp package on Windows) has no wheels for
     # very new Pythons yet, so pin a known-good version. uv downloads it if needed.
     [string]$PythonVersion = "3.13"
@@ -148,9 +155,52 @@ foreach ($dir in $configDirs) {
     Write-Host "Updated $configPath"
 }
 
+# --- 6. Codex (optional) ----------------------------------------------------
+if ($Codex) {
+    Step "Adding Marvelous Designer to Codex"
+    $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE ".codex" }
+    New-Item -ItemType Directory -Force $codexHome | Out-Null
+    $codexConfig = Join-Path $codexHome "config.toml"
+
+    $lines = @()
+    if (Test-Path $codexConfig) {
+        $backup = "$codexConfig.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"
+        Copy-Item $codexConfig $backup
+        Write-Host "Backed up existing Codex config to $backup"
+        $lines = @(Get-Content $codexConfig -Encoding UTF8)
+    }
+
+    # Drop any previous [mcp_servers.marvelous-designer] table (and its sub-tables)
+    # so rerunning replaces it instead of duplicating it.
+    $ours = '^\s*\[\s*mcp_servers\.("?)marvelous-designer\1(\.[^\]]*)?\s*\]\s*$'
+    $kept = New-Object System.Collections.Generic.List[string]
+    $skipping = $false
+    foreach ($line in $lines) {
+        if ($line -match $ours) { $skipping = $true; continue }
+        if ($skipping -and $line -match '^\s*\[') { $skipping = $false }
+        if (-not $skipping) { $kept.Add($line) }
+    }
+    while ($kept.Count -gt 0 -and $kept[$kept.Count - 1].Trim() -eq "") { $kept.RemoveAt($kept.Count - 1) }
+
+    # TOML literal strings ('...') need no escaping for Windows backslashes.
+    $tomlArgs = ($entry.args | ForEach-Object { "'$_'" }) -join ", "
+    $block = @(
+        "",
+        "[mcp_servers.marvelous-designer]",
+        "command = '$($entry.command)'",
+        "args = [$tomlArgs]",
+        "startup_timeout_sec = 60   # first start may install packages",
+        "tool_timeout_sec = 300     # MD exports/simulations can be slow"
+    )
+    $out = (@($kept) + $block) -join "`r`n"
+    [System.IO.File]::WriteAllText($codexConfig, $out.TrimStart() + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "Updated $codexConfig"
+}
+
 # --- Done --------------------------------------------------------------------
 Write-Host "`nSetup complete. Next:" -ForegroundColor Green
 Write-Host "  1. Fully quit Claude Desktop (system tray > Quit) and reopen it."
+if ($Codex) { Write-Host "     For Codex: start a new Codex session (run 'codex mcp list' to check it's there)." }
 Write-Host "  2. Open Marvelous Designer and click  Plugins > Plug-in > md_start_listener."
 Write-Host "     MD's window will freeze. That is normal: it means it is waiting for Claude."
 Write-Host "  3. In Claude, ask: 'ping Marvelous Designer' to check the connection."

@@ -42,7 +42,19 @@ To use **my extended server** instead of the original:
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Extended
 ```
 
-Run it without `-Extended` to switch back. If you'd rather edit the config by hand,
+Run it without `-Extended` to switch back.
+
+To **also connect OpenAI Codex**, add `-Codex`. It works with or without `-Extended`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Codex
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Extended -Codex
+```
+
+This adds a `[mcp_servers.marvelous-designer]` entry to `%USERPROFILE%\.codex\config.toml` (or `$env:CODEX_HOME`)
+after backing the file up. The Codex CLI, IDE extension and app all read that file. Running it again replaces the
+entry instead of adding a duplicate. Start a new Codex session afterwards, and check with `codex mcp list`.
+Only one app can talk to Marvelous Designer at a time, so don't send it commands from Claude and Codex at once. If you'd rather edit the config by hand,
 see [`config/claude_desktop_config.example.json`](config/claude_desktop_config.example.json).
 
 ## Every session
@@ -63,6 +75,7 @@ If Claude can't connect, look at `%USERPROFILE%\md_mcp_listener.log`.
 | `md_scripts/` | Reusable Python scripts that run inside MD. The extended server can run them by name. With the original server, paste them into `execute_python`. |
 | `config/` | Example Claude Desktop config |
 | `CLAUDE.md` | Notes for Claude on how to drive MD safely |
+| `AGENTS.md` | The same notes, for Codex |
 
 ### Tools
 
