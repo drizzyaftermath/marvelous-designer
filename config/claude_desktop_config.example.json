@@ -4,6 +4,8 @@
       "command": "uv",
       "args": [
         "run",
+        "--python",
+        "3.13",
         "--directory",
         "C:\\Users\\YOUR_NAME\\marvelous-designer-mcp",
         "python",

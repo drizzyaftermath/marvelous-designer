@@ -80,6 +80,7 @@ The extended server adds:
 - **Big files are slow.** Exports and simulations of large projects can take a while. To give them longer, set the `MD_MCP_TIMEOUT` environment variable in seconds (the default is 120).
 - **The connection only works on this PC.** The listener only accepts connections from this computer.
 - **Keep the plug-in.** The extended server still uses the original server's listener plug-in, so setup always installs the original too.
+- **Python 3.13 is used.** Setup tells uv to use Python 3.13, because `pywin32` (needed on Windows) has no build for 3.15 yet. uv downloads 3.13 automatically if it isn't installed. Use `-PythonVersion 3.14` to change it.
 - **mcp 2.x breaks it.** The original server only asks for `mcp>=1.0`, and mcp 2.x breaks it. `server/` pins `mcp<2`. The original repo's own `uv.lock` already pins 1.x, so `uv sync` there is fine.
 
 ## Credit

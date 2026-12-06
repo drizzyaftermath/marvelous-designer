@@ -26,7 +26,10 @@ param(
     [string]$ServerDir = (Join-Path $env:USERPROFILE "marvelous-designer-mcp"),
     [string]$ServerRepo = "https://github.com/ysk424/marvelous-designer-mcp.git",
     [switch]$SkipUpdate,
-    [switch]$Extended
+    [switch]$Extended,
+    # pywin32 (pulled in by the mcp package on Windows) has no wheels for
+    # very new Pythons yet, so pin a known-good version. uv downloads it if needed.
+    [string]$PythonVersion = "3.13"
 )
 
 $ErrorActionPreference = "Stop"
@@ -69,12 +72,12 @@ if (Test-Path (Join-Path $ServerDir ".git")) {
 Step "Installing Python dependencies (uv sync)"
 Push-Location $ServerDir
 try {
-    & $uvPath sync
+    & $uvPath sync --python $PythonVersion
     if ($LASTEXITCODE -ne 0) { Fail "uv sync failed." }
 
     # --- 4. Register the MD plug-in ------------------------------------------
     Step "Registering the listener as a Marvelous Designer plug-in"
-    & $uvPath run python scripts/install_md_plugin.py
+    & $uvPath run --python $PythonVersion python scripts/install_md_plugin.py
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Plug-in registration failed. Launch Marvelous Designer once, close it, and rerun." -ForegroundColor Yellow
     }
@@ -88,7 +91,7 @@ if ($Extended) {
     Step "Installing this repo's extended server (server/)"
     Push-Location $ExtendedDir
     try {
-        & $uvPath sync
+        & $uvPath sync --python $PythonVersion
         if ($LASTEXITCODE -ne 0) { Fail "uv sync failed in $ExtendedDir." }
     } finally {
         Pop-Location
@@ -112,13 +115,13 @@ if ($configDirs.Count -eq 0) { $configDirs = @($candidates[0]); New-Item -ItemTy
 if ($Extended) {
     $entry = [pscustomobject]@{
         command = $uvPath
-        args    = @("run", "--directory", $ExtendedDir, "python", "-m", "md_studio")
+        args    = @("run", "--python", $PythonVersion, "--directory", $ExtendedDir, "python", "-m", "md_studio")
     }
     Write-Host "Claude Desktop will use: your extended server ($ExtendedDir)"
 } else {
     $entry = [pscustomobject]@{
         command = $uvPath
-        args    = @("run", "--directory", $ServerDir, "python", "-m", "marvelous_designer_mcp")
+        args    = @("run", "--python", $PythonVersion, "--directory", $ServerDir, "python", "-m", "marvelous_designer_mcp")
     }
     Write-Host "Claude Desktop will use: the original server ($ServerDir)"
 }
